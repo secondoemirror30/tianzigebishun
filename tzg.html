@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>田字格字帖生成器</title>
+<style>
+body,div,p,ul,li{ padding:0; margin:0; list-style:none;}
+div{ width:938px; margin:0 auto;padding-left:2px; }
+li{display: inline-block; width:80px; height:80px; font-family:"楷体","楷体_gb2312", "Kaiti SC", STKaiti, "AR PL UKai CN", "AR PL UKai HK", "AR PL UKai TW", "AR PL UKai TW MBE", "AR PL KaitiM GB", KaiTi, KaiTi_GB2312, DFKai-SB, "TW\-Kai"; font-size:58px; text-align:center; line-height:85px; margin:5px 0px 5px -2px; color:#b8b8b8; }
+li.f{color:#000;margin-left:-0px}
+li.svg{line-height:84px;}
+li svg{ margin:8px; vertical-align:middle;}
+.afterpage{ page-break-before:always;}
+.page-head{height: 116px;line-height: 136px; font-size: 32px;text-align: center;display: none;color: #666666}
+@media print{.afterpage{ page-break-before:always;}.page-head{display: block;}}
+@page {size: auto;margin: 5mm 16mm 5mm 16mm;}
+</style>
+</head>
+<body>
+<div id="result"></div>
+<div id="page-head-box" style="display: none;">
+<div class="page-head" id="title-text"></div>
+</div>
+<script>
+var params = new URLSearchParams(window.location.search);
+var words = params.get('words') || '';
+var types = params.get('types') || 'tzg';
+var bgcolor = params.get('bgcolor') || 'black';
+var zcolor = params.get('zcolor') || 'black';
+var fcolor = params.get('fcolor') || '5';
+var title = params.get('title') || '田字格字帖生成器';
+var bs = params.get('bs') || '0';
+var py = params.get('py') || '0';
+
+if (!words) {
+    document.write('<div style="text-align:center;margin-top:100px;font-size:24px;color:#999;">请返回输入汉字</div>');
+    document.write('<div style="text-align:center;margin-top:20px;"><a href="index.html" style="font-size:18px;color:#4F6EF7;">返回首页</a></div>');
+}
+
+var colorMap = {
+    'green': '0,176,80',
+    'black': '0,0,0',
+    'red': '152,15,41'
+};
+
+var fzColorMap = {
+    '10': '255,255,255',
+    'green1': '136,255,136',
+    'green2': '153,255,153',
+    'green3': '160,255,160',
+    'green4': '170,255,170',
+    'green5': '184,255,184',
+    'green6': '204,255,204',
+    'black1': '136,136,136',
+    'black2': '153,153,153',
+    'black3': '160,160,160',
+    'black4': '170,170,170',
+    'black5': '184,184,184',
+    'black6': '204,204,204',
+    'red1': '255,136,136',
+    'red2': '255,153,153',
+    'red3': '255,160,160',
+    'red4': '255,170,170',
+    'red5': '255,184,184',
+    'red6': '255,204,204'
+};
+
+var color = colorMap[zcolor] || colorMap['black'];
+var fcolorVal = fzColorMap[zcolor + fcolor] || fzColorMap['black5'];
+if (fcolor === '10') {
+    fcolorVal = fzColorMap['10'];
+}
+
+var bglx = types;
+if (bgcolor !== 'black') {
+    bglx = types + bgcolor;
+}
+
+var bgUrl = 'img/' + bglx + '.svg';
+
+function getPinyin(char) {
+    var pinyinDic = {
+'一':'yi','二':'er','三':'san','四':'si','五':'wu','六':'liu','七':'qi','八':'ba','九':'jiu','十':'shi',
+'天':'tian','地':'di','人':'ren','和':'he','中':'zhong','国':'guo','山':'shan','水':'shui','日':'ri','月':'yue',
+'大':'da','小':'xiao','多':'duo','少':'shao','上':'shang','下':'xia','左':'zuo','右':'you','前':'qian','后':'hou',
+'东':'dong','南':'nan','西':'xi','北':'bei','春':'chun','夏':'xia','秋':'qiu','冬':'dong',
+'父':'fu','母':'mu','儿':'er','女':'nv','子':'zi','孙':'sun','爷':'ye','奶':'nai',
+'学':'xue','习':'xi','书':'shu','写':'xie','文':'wen','字':'zi','词':'ci','句':'ju',
+'吃':'chi','喝':'he','饭':'fan','茶':'cha','水':'shui','火':'huo','土':'tu','木':'mu',
+'金':'jin','银':'yin','铜':'tong','铁':'tie','石':'shi','田':'tian','禾':'he','米':'mi',
+'口':'kou','耳':'er','目':'mu','手':'shou','足':'zu','心':'xin','头':'tou','面':'mian',
+'高':'gao','低':'di','长':'chang','短':'duan','宽':'kuan','窄':'zhai','厚':'hou','薄':'bao',
+'红':'hong','绿':'lv','蓝':'lan','白':'bai','黑':'hei','黄':'huang','紫':'zi','灰':'hui',
+'花':'hua','草':'cao','树':'shu','木':'mu','果':'guo','叶':'ye','根':'gen','枝':'zhi',
+'鸟':'niao','鱼':'yu','虫':'chong','马':'ma','牛':'niu','羊':'yang','鸡':'ji','狗':'gou',
+'猫':'mao','猪':'zhu','兔':'tu','蛇':'she','龙':'long','凤':'feng','虎':'hu','狮':'shi',
+'车':'che','船':'chuan','飞':'fei','走':'zou','跑':'pao','跳':'tiao','游':'you','爬':'pa',
+'笑':'xiao','哭':'ku','喜':'xi','怒':'nu','哀':'ai','乐':'le','爱':'ai','恨':'hen',
+'打':'da','开':'kai','关':'guan','放':'fang','拿':'na','放':'fang','送':'song','给':'gei',
+'有':'you','无':'wu','来':'lai','去':'qu','出':'chu','入':'ru','进':'jin','退':'tui',
+'生':'sheng','死':'si','病':'bing','医':'yi','药':'yao','吃':'chi','睡':'shui','醒':'xing',
+'工':'gong','农':'nong','商':'shang','学':'xue','兵':'bing','师':'shi','友':'you','亲':'qin',
+'老':'lao','少':'shao','男':'nan','女':'nv','好':'hao','坏':'huai','真':'zhen','假':'jia',
+'美':'mei','丑':'chou','善':'shan','恶':'e','正':'zheng','反':'fan','前':'qian','后':'hou',
+'今':'jin','明':'ming','昨':'zuo','年':'nian','月':'yue','日':'ri','时':'shi','分':'fen',
+'钟':'zhong','表':'biao','灯':'deng','电':'dian','雷':'lei','雨':'yu','风':'feng','云':'yun',
+'雪':'xue','冰':'bing','霜':'shuang','雾':'wu','晴':'qing','阴':'yin','冷':'leng','热':'re',
+'远':'yuan','近':'jin','快':'kuai','慢':'man','轻':'qing','重':'zhong','酸':'suan','甜':'tian',
+'苦':'ku','辣':'la','香':'xiang','臭':'chou','咸':'xian','淡':'dan','饱':'bao','饿':'e',
+'朋':'peng','友':'you','同':'tong','学':'xue','老':'lao','师':'shi','爸':'ba','妈':'ma',
+'姐':'jie','弟':'di','哥':'ge','妹':'mei','爷':'ye','奶':'nai','公':'gong','婆':'po',
+'丈':'zhang','夫':'fu','妻':'qi','儿':'er','媳':'xi','孙':'sun','子':'zi','孙':'sun',
+'头':'tou','发':'fa','脸':'lian','眼':'yan','鼻':'bi','嘴':'zui','牙':'ya','舌':'she',
+'颈':'jing','肩':'jian','胸':'xiong','背':'bei','腰':'yao','腹':'fu','腿':'tui','脚':'jiao',
+'指':'zhi','掌':'zhang','拳':'quan','肘':'zhou','膝':'xi','踝':'huai','骨':'gu','肉':'rou',
+'皮':'pi','毛':'mao','血':'xue','汗':'han','泪':'lei','尿':'niao','屎':'shi','屁':'pi',
+'房':'fang','屋':'wu','门':'men','窗':'chuang','墙':'qiang','地':'di','楼':'lou','梯':'ti',
+'床':'chuang','桌':'zhuo','椅':'yi','凳':'deng','柜':'gui','架':'jia','箱':'xiang','盒':'he',
+'杯':'bei','盘':'pan','碗':'wan','筷':'kuai','勺':'shao','壶':'hu','锅':'guo','盆':'pen',
+'衣':'yi','裤':'ku','鞋':'xie','帽':'mao','袜':'wa','衫':'shan','裙':'qun','袄':'ao',
+'笔':'bi','墨':'mo','纸':'zhi','砚':'yan','书':'shu','本':'ben','尺':'chi','刀':'dao',
+'琴':'qin','棋':'qi','书':'shu','画':'hua','球':'qiu','牌':'pai','鼓':'gu','号':'hao',
+'菜':'cai','饭':'fan','粥':'zhou','面':'mian','汤':'tang','肉':'rou','蛋':'dan','鱼':'yu',
+'虾':'xia','蟹':'xie','贝':'bei','鸡':'ji','鸭':'ya','鹅':'e','猪':'zhu','牛':'niu',
+'羊':'yang','马':'ma','狗':'gou','猫':'mao','兔':'tu','鼠':'shu','蛇':'she','蛙':'wa',
+'燕':'yan','鸽':'ge','鹰':'ying','鸦':'ya','雀':'que','雁':'yan','鹤':'he','鸥':'ou',
+'鲤':'li','鲫':'ji','鲢':'lian','鳙':'yong','鲨':'sha','鲸':'jing','龟':'gui','鳖':'bie',
+'松':'song','柏':'bai','柳':'liu','桃':'tao','梨':'li','杏':'xing','枣':'zao','栗':'li',
+'梅':'mei','兰':'lan','竹':'zhu','菊':'ju','荷':'he','莲':'lian','桂':'gui','兰':'lan',
+'山':'shan','川':'chuan','河':'he','湖':'hu','海':'hai','江':'jiang','溪':'xi','泉':'quan',
+'城':'cheng','乡':'xiang','村':'cun','镇':'zhen','市':'shi','县':'xian','省':'sheng','国':'guo',
+'东':'dong','南':'nan','西':'xi','北':'bei','中':'zhong','左':'zuo','右':'you','前':'qian',
+'后':'hou','上':'shang','下':'xia','里':'li','外':'wai','内':'nei','间':'jian','旁':'pang',
+'大':'da','小':'xiao','多':'duo','少':'shao','长':'chang','短':'duan','宽':'kuan','窄':'zhai',
+'厚':'hou','薄':'bao','高':'gao','矮':'ai','粗':'cu','细':'xi','圆':'yuan','方':'fang',
+'扁':'bian','尖':'jian','弯':'wan','直':'zhi','平':'ping','斜':'xie','凸':'tu','凹':'ao',
+'软':'ruan','硬':'ying','轻':'qing','重':'zhong','快':'kuai','慢':'man','冷':'leng','热':'re',
+'湿':'shi','干':'gan','新':'xin','旧':'jiu','贵':'gui','贱':'jian','好':'hao','坏':'huai',
+'真':'zhen','假':'jia','美':'mei','丑':'chou','善':'shan','恶':'e','正':'zheng','邪':'xie',
+'是':'shi','非':'fei','对':'dui','错':'cuo','有':'you','无':'wu','多':'duo','少':'shao',
+'来':'lai','去':'qu','进':'jin','出':'chu','上':'shang','下':'xia','前':'qian','后':'hou',
+'左':'zuo','右':'you','东':'dong','西':'xi','南':'nan','北':'bei','中':'zhong','间':'jian',
+'今':'jin','明':'ming','昨':'zuo','先':'xian','后':'hou','早':'zao','晚':'wan','迟':'chi',
+'生':'sheng','死':'si','存':'cun','亡':'wang','病':'bing','痛':'tong','伤':'shang','愈':'yu',
+'哭':'ku','笑':'xiao','喜':'xi','怒':'nu','哀':'ai','乐':'le','愁':'chou','烦':'fan',
+'爱':'ai','恨':'hen','亲':'qin','疏':'shu','好':'hao','恶':'e','友':'you','敌':'di',
+'工':'gong','农':'nong','商':'shang','学':'xue','兵':'bing','师':'shi','医':'yi','艺':'yi',
+'读':'du','写':'xie','听':'ting','说':'shuo','看':'kan','闻':'wen','问':'wen','答':'da',
+'想':'xiang','思':'si','记':'ji','忘':'wang','懂':'dong','迷':'mi','会':'hui','学':'xue',
+'教':'jiao','学':'xue','做':'zuo','干':'gan','动':'dong','静':'jing','忙':'mang','闲':'xian',
+'吃':'chi','喝':'he','睡':'shui','醒':'xing','坐':'zuo','站':'zhan','走':'zou','跑':'pao',
+'跳':'tiao','飞':'fei','游':'you','爬':'pa','穿':'chuan','戴':'dai','洗':'xi','扫':'sao',
+'买':'mai','卖':'mai','借':'jie','还':'huan','送':'song','收':'shou','拿':'na','放':'fang',
+'开':'kai','关':'guan','打':'da','击':'ji','推':'tui','拉':'la','提':'ti','抬':'tai',
+'举':'ju','放':'fang','倒':'dao','立':'li','折':'zhe','叠':'die','剪':'jian','裁':'cai',
+'画':'hua','写':'xie','擦':'ca','洗':'xi','烧':'shao','煮':'zhu','炒':'chao','蒸':'zheng',
+'修':'xiu','补':'bu','造':'zao','建':'jian','盖':'gai','拆':'chai','装':'zhuang','卸':'xie',
+'种':'zhong','收':'shou','割':'ge','摘':'zhai','捕':'bu','养':'yang','喂':'wei','牧':'mu',
+'运':'yun','搬':'ban','挑':'tiao','担':'dan','抬':'tai','扛':'kang','背':'bei','抱':'bao',
+'追':'zhui','赶':'gan','拦':'lan','挡':'dang','救':'jiu','护':'hu','帮':'bang','助':'zhu',
+'找':'zhao','丢':'diu','拣':'jian','拾':'shi','藏':'cang','露':'lu','躲':'duo','闪':'shan',
+'闻':'wen','听':'ting','看':'kan','望':'wang','观':'guan','察':'cha','盯':'ding','瞅':'chou',
+'问':'wen','答':'da','说':'shuo','讲':'jiang','谈':'tan','聊':'liao','唱':'chang','读':'du',
+'念':'nian','背':'bei','写':'xie','画':'hua','算':'suan','记':'ji','想':'xiang','思':'si',
+'学':'xue','教':'jiao','练':'lian','考':'kao','试':'shi','评':'ping','奖':'jiang','罚':'fa',
+'吃':'chi','喝':'he','吸':'xi','吐':'tu','咬':'yao','嚼':'jiao','吞':'tun','咽':'yan',
+'呼':'hu','吸':'xi','咳':'ke','喘':'chuan','打':'da','喷':'pen','睡':'shui','醒':'xing',
+'哭':'ku','笑':'xiao','骂':'ma','吵':'chao','喊':'han','叫':'jiao','唱':'chang','哼':'heng',
+'走':'zou','跑':'pao','跳':'tiao','蹦':'beng','踩':'cai','踏':'ta','踢':'ti','蹬':'deng',
+'爬':'pa','滚':'gun','滑':'hua','摔':'shuai','跌':'die','撞':'zhuang','碰':'peng','推':'tui',
+'拉':'la','拽':'zhuai','拖':'tuo','扯':'che','抱':'bao','搂':'lou','扶':'fu','搀':'chan',
+'举':'ju','放':'fang','扔':'reng','抛':'pao','丢':'diu','捡':'jian','拾':'shi','拿':'na',
+'开':'kai','关':'guan','打':'da','敲':'qiao','拍':'pai','压':'ya','按':'an','捏':'nie',
+'搓':'cuo','揉':'rou','撕':'si','扯':'che','剪':'jian','切':'qie','砍':'kan','锯':'ju',
+'挖':'wa','凿':'zao','钻':'zuan','钉':'ding','修':'xiu','补':'bu','擦':'ca','扫':'sao',
+'洗':'xi','刷':'shua','拖':'tuo','扫':'sao','煮':'zhu','炒':'chao','烧':'shao','烤':'kao',
+'蒸':'zheng','炸':'zha','炖':'dun','熬':'ao','拌':'ban','腌':'yan','泡':'pao','晒':'shai',
+'收':'shou','藏':'cang','搬':'ban','运':'yun','堆':'dui','码':'ma','摆':'bai','放':'fang',
+'买':'mai','卖':'mai','换':'huan','借':'jie','还':'huan','送':'song','收':'shou','给':'gei',
+'写':'xie','画':'hua','描':'miao','涂':'tu','印':'yin','剪':'jian','折':'zhe','叠':'die',
+'编':'bian','织':'zhi','缝':'feng','补':'bu','绣':'xiu','裁':'cai','做':'zuo','造':'zao',
+'种':'zhong','浇':'jiao','锄':'chu','拔':'ba','收':'shou','摘':'zhai','采':'cai','割':'ge',
+'喂':'wei','养':'yang','牧':'mu','放':'fang','赶':'gan','追':'zhui','捕':'bu','杀':'sha',
+'修':'xiu','造':'zao','建':'jian','盖':'gai','拆':'chai','装':'zhuang','卸':'xie','搬':'ban',
+'拖':'tuo','拉':'la','推':'tui','抬':'tai','扛':'kang','背':'bei','挑':'tiao','担':'dan',
+'飞':'fei','游':'you','漂':'piao','浮':'fu','沉':'chen','潜':'qian','爬':'pa','滑':'hua',
+'走':'zou','跑':'pao','跳':'tiao','蹦':'beng','追':'zhui','赶':'gan','跟':'gen','随':'sui',
+'坐':'zuo','站':'zhan','躺':'tang','卧':'wo','蹲':'dun','跪':'gui','趴':'pa','靠':'kao',
+'伸':'shen','缩':'suo','弯':'wan','直':'zhi','举':'ju','放':'fang','抬':'tai','压':'ya',
+'睁':'zheng','闭':'bi','看':'kan','听':'ting','闻':'wen','尝':'chang','摸':'mo','抓':'zhua',
+'握':'wo','拿':'na','放':'fang','接':'jie','递':'di','传':'chuan','扔':'reng','抛':'pao',
+'找':'zhao','丢':'diu','拣':'jian','拾':'shi','藏':'cang','露':'lu','躲':'duo','闪':'shan',
+'说':'shuo','讲':'jiang','谈':'tan','聊':'liao','问':'wen','答':'da','唱':'chang','读':'du',
+'写':'xie','画':'hua','算':'suan','记':'ji','想':'xiang','思':'si','学':'xue','教':'jiao',
+'吃':'chi','喝':'he','睡':'shui','醒':'xing','穿':'chuan','脱':'tuo','洗':'xi','换':'huan',
+'开':'kai','关':'guan','打':'da','扫':'sao','擦':'ca','拖':'tuo','修':'xiu','补':'bu',
+'买':'mai','卖':'mai','借':'jie','还':'huan','送':'song','收':'shou','做':'zuo','干':'gan'
+    };
+    return pinyinDic[char] || '';
+}
+
+var charList = words.match(/[\u4e00-\u9fff]/g) || [];
+if (charList.length === 0) {
+    document.write('<div style="text-align:center;margin-top:100px;font-size:24px;color:#999;">请输入汉字</div>');
+}
+
+var resultHtml = '<div><ul>';
+var tzgHs = [];
+
+for (var i = 0; i < charList.length; i++) {
+    var char = charList[i];
+    (function(c) {
+        var url = 'bishun_data/bishun_data/' + c + '.json';
+        fetch(url)
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('not found');
+                }
+                return response.json();
+            })
+            .catch(function() {
+                return fetch('bishun_data/bishun_data/' + encodeURIComponent(c) + '.json')
+                    .then(function(r) { return r.json(); })
+                    .catch(function() {
+                        return { strokes: [], medians: [], radStrokes: [] };
+                    });
+            })
+            .then(function(data) {
+                var strokes = data.strokes || [];
+                var count = strokes.length;
+
+                if (py === '1') {
+                    var pyStr = getPinyin(c);
+                    resultHtml += '<li class="svg" style="background:url(' + bgUrl + ');position:relative;">';
+                    if (pyStr) {
+                        resultHtml += '<span style="font:13px bolder;display:block;position:absolute;width:80px;color:rgb(' + color + ')">' + pyStr + '</span>';
+                    }
+                    resultHtml += '<svg width="54" height="54" style="margin-top:-11px;"><g transform="translate(-2.9,48) scale(0.058, -0.0572)">';
+                } else {
+                    resultHtml += '<li class="svg" style="background:url(' + bgUrl + ');"><svg width="54" height="54" style="margin-top:-11px;"><g transform="translate(-2.9,48) scale(0.058, -0.0572)">';
+                }
+
+                for (var j = 0; j < strokes.length; j++) {
+                    resultHtml += '<path d="' + strokes[j] + '" style="fill:rgb(' + color + ');stroke:rgb(' + color + ');" stroke-width="0"></path>';
+                }
+                resultHtml += '</g></svg></li>';
+
+                for (var k = 0; k < count; k++) {
+                    resultHtml += '<li class="svg" style="background:url(' + bgUrl + ');"><svg width="54" height="54" style="margin-top:-11px;"><g transform="translate(-2.9,48) scale(0.058, -0.0572)">';
+                    for (var l = 0; l <= k; l++) {
+                        resultHtml += '<path d="' + strokes[l] + '" style="fill:rgb(' + fcolorVal + ');stroke:rgb(' + fcolorVal + ');" stroke-width="0"></path>';
+                    }
+                    resultHtml += '</g></svg></li>';
+                }
+
+                var tzg12 = (count + 1) / 12;
+                var kg = 0;
+                if (!Number.isInteger(tzg12)) {
+                    kg = 12 - (12 * tzg12);
+                }
+                if (kg < 0) {
+                    kg = ((Math.ceil(Math.abs(kg) / 12) + 1) * 12) - (count + 1);
+                }
+
+                if (kg && bs === '1') {
+                    for (var m = 0; m < kg; m++) {
+                        resultHtml += '<li class="svg" style="background:url(' + bgUrl + ');"><svg width="54" height="54" style="margin-top:-11px;"><g transform="translate(-2.9,48) scale(0.058, -0.0572)">';
+                        for (var n = 0; n < strokes.length; n++) {
+                            resultHtml += '<path d="' + strokes[n] + '" style="fill:rgb(' + fcolorVal + ');stroke:rgb(' + fcolorVal + ');" stroke-width="0"></path>';
+                        }
+                        resultHtml += '</g></svg></li>';
+                    }
+                } else if (kg && bs !== '1') {
+                    for (var p = 0; p < kg; p++) {
+                        resultHtml += '<li class="svg" style="background:url(' + bgUrl + ');">&nbsp;</li>';
+                    }
+                }
+
+                tzgHs.push(Math.ceil(tzg12));
+                var arrayTzg = Math.floor(tzgHs.reduce(function(a, b) { return a + b; }, 0));
+                arrayTzg = arrayTzg / 15;
+                if (Number.isInteger(arrayTzg)) {
+                    resultHtml += '</ul></div><div class="afterpage"><ul>';
+                }
+
+                document.getElementById('result').innerHTML = resultHtml;
+                document.getElementById('title-text').innerText = title;
+
+                document.querySelectorAll('.afterpage').forEach(function(el) {
+                    el.innerHTML = '<div class="page-head">' + title + '</div>' + el.innerHTML;
+                });
+            });
+    })(char);
+}
+
+resultHtml += '</ul></div>';
+document.getElementById('title-text').innerText = title;
+
+window.onload = function() {
+    setTimeout(function() {
+        window.print();
+    }, 1000);
+};
+</script>
+</body>
+</html>
